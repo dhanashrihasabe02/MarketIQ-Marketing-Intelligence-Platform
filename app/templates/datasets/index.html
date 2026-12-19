@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}Upload & Manage Datasets{% endblock %}
+{% block breadcrumb %}Business Data Upload & Dataset Management{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+  <!-- Upload Card -->
+  <div class="col-lg-7">
+    <div class="card card-custom h-100">
+      <div class="card-header-custom">
+        <h5><i class="fas fa-cloud-arrow-up text-primary me-2"></i> Upload Marketing & Sales Dataset</h5>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">CSV / XLSX / XLS</span>
+      </div>
+      <div class="card-body-custom">
+        <form method="POST" enctype="multipart/form-data">
+          {{ form.hidden_tag() }}
+
+          <div class="mb-4">
+            <label for="{{ form.dataset_file.id }}" class="form-label small fw-semibold text-secondary">
+              Select CSV or Excel File (Max 16MB)
+            </label>
+            {{ form.dataset_file(class="form-control form-control-lg" + (" is-invalid" if form.dataset_file.errors else "")) }}
+            {% for error in form.dataset_file.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+            <div class="form-text small mt-2">
+              Our preprocessor automatically sanitizes filenames, handles currency characters ($, €), parses dates, drops duplicates, and validates schema.
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            {{ form.submit(class="btn btn-primary px-4 py-2 fw-semibold shadow-sm") }}
+            <a href="{{ url_for('datasets.download_sample_csv') }}" class="btn btn-outline-secondary btn-sm">
+              <i class="fas fa-download me-1"></i> Download Sample CSV
+            </a>
+          </div>
+        </form>
+
+        <hr class="my-4">
+
+        <!-- One-Click Sample Data CTA -->
+        <div class="p-3 bg-light rounded-3 border d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3">
+          <div>
+            <div class="fw-bold text-dark small"><i class="fas fa-bolt text-warning me-1"></i> Want to test immediately without a file?</div>
+            <div class="text-muted small">Load our realistic 90-day multi-channel marketing dataset with one click.</div>
+          </div>
+          <form method="POST" action="{{ url_for('datasets.load_sample') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-success text-nowrap">
+              <i class="fas fa-wand-magic-sparkles me-1"></i> Load Sample Data
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Expected Schema Card -->
+  <div class="col-lg-5">
+    <div class="card card-custom h-100">
+      <div class="card-header-custom">
+        <h5><i class="fas fa-table-columns text-info me-2"></i> Expected File Schema</h5>
+      </div>
+      <div class="card-body-custom">
+        <p class="text-muted small mb-3">
+          Your file must contain the following standard marketing columns (case-insensitive):
+        </p>
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered small">
+            <thead class="table-light">
+              <tr>
+                <th>Column</th>
+                <th>Type</th>
+                <th>Example</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>Date</code></td><td>Date</td><td>2024-01-15</td></tr>
+              <tr><td><code>Campaign</code></td><td>Text</td><td>Brand Search Q1</td></tr>
+              <tr><td><code>Channel</code></td><td>Text</td><td>Google Ads, Meta</td></tr>
+              <tr><td><code>Spend</code></td><td>Numeric</td><td>150.00</td></tr>
+              <tr><td><code>Impressions</code></td><td>Integer</td><td>5200</td></tr>
+              <tr><td><code>Clicks</code></td><td>Integer</td><td>420</td></tr>
+              <tr><td><code>Conversions</code></td><td>Integer</td><td>35</td></tr>
+              <tr><td><code>Revenue</code></td><td>Numeric</td><td>2100.00</td></tr>
+              <tr><td><code>Customers</code></td><td>Integer</td><td>31</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Upload History & Dataset Management -->
+<div class="card card-custom">
+  <div class="card-header-custom">
+    <h5><i class="fas fa-folder-open text-primary me-2"></i> Your Uploaded Datasets ({{ datasets|length }})</h5>
+  </div>
+  <div class="card-body-custom p-0">
+    {% if not datasets %}
+    <div class="text-center py-5 text-muted">
+      <i class="fas fa-folder-blank fs-2 mb-2 d-block"></i>
+      <p class="mb-0">No datasets uploaded yet. Upload a file above or load the sample data.</p>
+    </div>
+    {% else %}
+    <div class="table-responsive">
+      <table class="table table-custom mb-0">
+        <thead>
+          <tr>
+            <th>Status</th>
+            <th>Dataset Name</th>
+            <th>Records</th>
+            <th>File Size</th>
+            <th>Uploaded At</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in datasets %}
+          <tr {% if d.is_active %}class="table-primary-subtle"{% endif %}>
+            <td>
+              {% if d.is_active %}
+              <span class="badge bg-success"><i class="fas fa-check me-1"></i> Active</span>
+              {% else %}
+              <span class="badge bg-light text-muted border">Inactive</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="fw-semibold text-dark">{{ d.original_filename }}</div>
+              <div class="text-muted" style="font-size: 0.75rem;">ID: #{{ d.id }}</div>
+            </td>
+            <td>
+              <span class="badge bg-light text-dark border">{{ "{:,}".format(d.row_count) }} rows</span>
+            </td>
+            <td>{{ (d.file_size / 1024)|round(1) }} KB</td>
+            <td>{{ d.uploaded_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td class="text-end">
+              <div class="d-inline-flex gap-2">
+                {% if not d.is_active %}
+                <form method="POST" action="{{ url_for('datasets.select', dataset_id=d.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-outline-primary" title="Set as Active">
+                    <i class="fas fa-check-circle me-1"></i> Select
+                  </button>
+                </form>
+                {% endif %}
+                <form method="POST" action="{{ url_for('datasets.delete', dataset_id=d.id) }}" onsubmit="return confirm('Are you sure you want to permanently delete this dataset and all associated records?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Dataset">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

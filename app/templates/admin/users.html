@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Platform Users{% endblock %}
+{% block breadcrumb %}Platform User Management & Access Control{% endblock %}
+
+{% block content %}
+<div class="card card-custom">
+  <div class="card-header-custom">
+    <h5><i class="fas fa-users-gear text-primary me-2"></i> Registered Platform Accounts ({{ users|length }})</h5>
+
+    <form method="GET" action="{{ url_for('admin.users') }}" class="d-flex gap-2">
+      <input type="text" name="q" value="{{ search_query }}" class="form-control form-control-sm" placeholder="Search username, email...">
+      <button type="submit" class="btn btn-sm btn-primary">Search</button>
+      {% if search_query %}
+      <a href="{{ url_for('admin.users') }}" class="btn btn-sm btn-outline-secondary">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+  <div class="card-body-custom p-0">
+    <div class="table-responsive">
+      <table class="table table-custom mb-0">
+        <thead>
+          <tr>
+            <th>User Details</th>
+            <th>Role</th>
+            <th>Account Status</th>
+            <th>Datasets</th>
+            <th>Registration Date</th>
+            <th class="text-end">Administrative Controls</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td>
+              <div class="fw-bold text-dark">{{ u.full_name }}</div>
+              <div class="text-muted small">@{{ u.username }} &bull; {{ u.email }}</div>
+            </td>
+            <td>
+              {% if u.is_admin %}
+              <span class="badge bg-danger"><i class="fas fa-shield me-1"></i> Admin</span>
+              {% else %}
+              <span class="badge bg-light text-dark border">Standard User</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if u.is_active %}
+              <span class="badge bg-success"><i class="fas fa-check-circle me-1"></i> Active</span>
+              {% else %}
+              <span class="badge bg-danger"><i class="fas fa-ban me-1"></i> Deactivated</span>
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge bg-light text-dark border">{{ u.datasets.count() }} datasets</span>
+            </td>
+            <td class="small">{{ u.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td class="text-end">
+              {% if u.id == current_user.id %}
+              <span class="badge bg-light text-muted border">Current Session</span>
+              {% else %}
+              <div class="d-inline-flex gap-2">
+                <!-- Toggle Active/Deactivated -->
+                <form method="POST" action="{{ url_for('admin.toggle_user_status', user_id=u.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm {% if u.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}" title="Toggle Active Status">
+                    {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+                  </button>
+                </form>
+
+                <!-- Toggle Admin Privilege -->
+                <form method="POST" action="{{ url_for('admin.toggle_admin_role', user_id=u.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-outline-warning text-dark" title="Toggle Admin Role">
+                    {% if u.is_admin %}Demote{% else %}Make Admin{% endif %}
+                  </button>
+                </form>
+              </div>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

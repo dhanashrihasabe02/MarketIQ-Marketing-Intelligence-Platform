@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}Administrator Dashboard{% endblock %}
+{% block breadcrumb %}Platform Administrator Control Panel{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card shadow-sm">
+      <div class="kpi-icon-bubble bubble-blue"><i class="fas fa-users"></i></div>
+      <div class="kpi-title">Total Registered Users</div>
+      <div class="kpi-value">{{ stats.total_users }}</div>
+      <div class="mt-2">
+        <span class="kpi-badge bg-primary-subtle text-primary">Active: {{ stats.active_users }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card shadow-sm">
+      <div class="kpi-icon-bubble bubble-purple"><i class="fas fa-shield-halved"></i></div>
+      <div class="kpi-title">Platform Administrators</div>
+      <div class="kpi-value text-purple">{{ stats.admin_users }}</div>
+      <div class="mt-2">
+        <span class="kpi-badge bg-danger-subtle text-danger">Superusers</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card shadow-sm">
+      <div class="kpi-icon-bubble bubble-green"><i class="fas fa-file-csv"></i></div>
+      <div class="kpi-title">Uploaded Datasets</div>
+      <div class="kpi-value text-success">{{ stats.total_datasets }}</div>
+      <div class="mt-2">
+        <span class="kpi-badge bg-success-subtle text-success">User Workspaces</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card shadow-sm">
+      <div class="kpi-icon-bubble bubble-amber"><i class="fas fa-database"></i></div>
+      <div class="kpi-title">Business Records</div>
+      <div class="kpi-value text-amber">{{ "{:,}".format(stats.total_records) }}</div>
+      <div class="mt-2">
+        <span class="kpi-badge bg-warning-subtle text-warning">Stored Rows</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Recent Registered Users -->
+  <div class="col-lg-6">
+    <div class="card card-custom h-100">
+      <div class="card-header-custom">
+        <h5><i class="fas fa-user-plus text-primary me-2"></i> Recent User Registrations</h5>
+        <a href="{{ url_for('admin.users') }}" class="small text-decoration-none">Manage All Users</a>
+      </div>
+      <div class="card-body-custom p-0">
+        <div class="table-responsive">
+          <table class="table table-custom mb-0">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Registered</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for u in recent_users %}
+              <tr>
+                <td>
+                  <div class="fw-semibold text-dark">{{ u.full_name }}</div>
+                  <div class="text-muted small">@{{ u.username }} ({{ u.email }})</div>
+                </td>
+                <td>
+                  {% if u.is_admin %}
+                  <span class="badge bg-danger">Admin</span>
+                  {% else %}
+                  <span class="badge bg-light text-dark border">User</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if u.is_active %}
+                  <span class="badge bg-success">Active</span>
+                  {% else %}
+                  <span class="badge bg-secondary">Inactive</span>
+                  {% endif %}
+                </td>
+                <td class="small">{{ u.created_at.strftime('%Y-%m-%d') }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent System Activity Logs -->
+  <div class="col-lg-6">
+    <div class="card card-custom h-100">
+      <div class="card-header-custom">
+        <h5><i class="fas fa-clipboard-list text-primary me-2"></i> Audit Trail Activity</h5>
+        <a href="{{ url_for('admin.logs') }}" class="small text-decoration-none">Full Audit Log</a>
+      </div>
+      <div class="card-body-custom p-0">
+        <div class="table-responsive">
+          <table class="table table-custom mb-0">
+            <thead>
+              <tr>
+                <th>Action</th>
+                <th>Details</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for l in recent_logs %}
+              <tr>
+                <td>
+                  <span class="badge bg-light text-dark border font-monospace" style="font-size: 0.72rem;">{{ l.action }}</span>
+                </td>
+                <td class="small text-truncate" style="max-width: 220px;" title="{{ l.details }}">
+                  {{ l.details or '-' }}
+                </td>
+                <td class="small text-muted">{{ l.timestamp.strftime('%H:%M:%S') }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

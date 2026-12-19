@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Business Intelligence AI Assistant{% endblock %}
+{% block breadcrumb %}Business Intelligence AI Assistant{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-10 col-xl-9">
+    <!-- Chat Container -->
+    <div class="chat-container">
+      <!-- Chat Header -->
+      <div class="chat-header">
+        <div class="d-flex align-items-center">
+          <div class="rounded-circle bg-white text-primary p-2 me-3 d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
+            <i class="fas fa-robot fs-5"></i>
+          </div>
+          <div>
+            <h5 class="mb-0 fw-bold">BUSINESS INTELLIGENCE AI ASSISTANT</h5>
+            <div class="small text-light opacity-75 d-flex align-items-center">
+              <span class="rounded-circle bg-success me-1" style="width: 8px; height: 8px;"></span>
+              {% if has_dataset %}
+              Trained on Active Dataset: {{ dataset.original_filename }} ({{ dataset.row_count }} records)
+              {% else %}
+              No Dataset Connected (Upload Required)
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <button type="button" id="clearChatBtn" class="btn btn-sm btn-outline-light" title="Clear Conversation History">
+          <i class="fas fa-trash-can me-1"></i> Clear Chat
+        </button>
+      </div>
+
+      <!-- Chat Messages Scroll Area -->
+      <div class="chat-messages" id="chatMessages">
+        <!-- Initial Welcome Message -->
+        <div class="chat-bubble assistant">
+          <div class="assistant-content">
+            👋 Hello! I am your <strong>Business Intelligence AI Assistant</strong>.<br><br>
+            I analyze your active database records in real-time to answer questions about your revenue, marketing expenditure, ROAS, conversions, CAC, and machine learning sales forecasts.<br><br>
+            Click one of the suggested prompts below or type your question:
+          </div>
+        </div>
+
+        <!-- Render Database-Stored Chat History -->
+        {% for chat in chat_history %}
+        <div class="chat-bubble {{ chat.sender }}">
+          {% if chat.sender == 'assistant' %}
+          <div class="assistant-content">{{ chat.message|safe }}</div>
+          {% else %}
+          <p>{{ chat.message }}</p>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Suggested Prompts Ribbon -->
+      <div class="px-3 pt-2 bg-white border-top">
+        <div class="small fw-semibold text-muted mb-1"><i class="fas fa-lightbulb text-warning me-1"></i> Suggested Queries:</div>
+        <div class="d-flex flex-wrap">
+          {% for p in suggested_prompts %}
+          <span class="prompt-pill" data-prompt="{{ p }}">{{ p }}</span>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Chat Input Area -->
+      <div class="chat-input-area">
+        <form id="chatForm" class="d-flex gap-2">
+          <input
+            type="text"
+            id="chatInput"
+            class="form-control"
+            placeholder="Ask anything about your marketing & business metrics (e.g. 'What is my total revenue?', 'Predict future sales')..."
+            autocomplete="off"
+            required
+          >
+          <button type="submit" id="sendChatBtn" class="btn btn-primary px-4 fw-semibold">
+            <i class="fas fa-paper-plane me-1"></i> Send
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
+{% endblock %}

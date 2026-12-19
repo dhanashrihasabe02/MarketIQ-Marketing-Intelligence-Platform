@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}AI Business Recommendations{% endblock %}
+{% block breadcrumb %}AI-Powered Strategic Recommendations Engine{% endblock %}
+
+{% block content %}
+{% if not has_data %}
+<div class="empty-state shadow-sm my-4">
+  <div class="empty-state-icon"><i class="fas fa-lightbulb"></i></div>
+  <h3 class="fw-bold text-dark mb-2">No Active Dataset for Recommendations</h3>
+  <p class="text-muted max-w-lg mx-auto mb-4">Upload a dataset or load the sample data to generate automated strategic suggestions for ad spend and conversion funnels.</p>
+  <a href="{{ url_for('datasets.index') }}" class="btn btn-primary px-4 py-2">Go to Upload Data</a>
+</div>
+{% else %}
+
+<!-- Recommendations Summary Header -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="p-3 bg-white rounded-3 border d-flex justify-content-between align-items-center shadow-sm">
+      <div>
+        <div class="text-muted small">Critical Efficiency Alerts</div>
+        <div class="fs-4 fw-bold text-danger">{{ critical_count }}</div>
+      </div>
+      <div class="rounded-circle bg-danger-subtle text-danger p-3 fs-5"><i class="fas fa-circle-exclamation"></i></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="p-3 bg-white rounded-3 border d-flex justify-content-between align-items-center shadow-sm">
+      <div>
+        <div class="text-muted small">Optimization Warnings</div>
+        <div class="fs-4 fw-bold text-warning">{{ warning_count }}</div>
+      </div>
+      <div class="rounded-circle bg-warning-subtle text-warning p-3 fs-5"><i class="fas fa-triangle-exclamation"></i></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="p-3 bg-white rounded-3 border d-flex justify-content-between align-items-center shadow-sm">
+      <div>
+        <div class="text-muted small">Scaling Opportunities</div>
+        <div class="fs-4 fw-bold text-success">{{ opportunity_count }}</div>
+      </div>
+      <div class="rounded-circle bg-success-subtle text-success p-3 fs-5"><i class="fas fa-arrow-trend-up"></i></div>
+    </div>
+  </div>
+</div>
+
+<!-- Recommendations List -->
+<div class="card card-custom">
+  <div class="card-header-custom">
+    <h5><i class="fas fa-brain text-primary me-2"></i> Algorithmic Action Items ({{ recommendations|length }})</h5>
+    <span class="badge bg-light text-dark border">Data-Backed Insights</span>
+  </div>
+  <div class="card-body-custom">
+    {% if not recommendations %}
+    <div class="text-center py-5 text-muted">
+      <i class="fas fa-circle-check fs-2 text-success mb-2 d-block"></i>
+      <h6 class="fw-bold text-dark">Outstanding Channel Balance!</h6>
+      <p class="mb-0">No inefficiencies or funnel drop-offs were detected in your current dataset.</p>
+    </div>
+    {% else %}
+    {% for rec in recommendations %}
+    <div class="rec-card rec-{{ rec.severity }} shadow-sm">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <h5 class="fw-bold text-dark mb-0">
+          <i class="fas fa-{% if rec.severity == 'critical' %}circle-exclamation text-danger{% elif rec.severity == 'warning' %}triangle-exclamation text-warning{% else %}circle-check text-success{% endif %} me-2"></i>
+          {{ rec.title }}
+        </h5>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge bg-light text-dark border">{{ rec.category }}</span>
+          <span class="badge {% if rec.severity == 'critical' %}bg-danger{% elif rec.severity == 'warning' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+            {{ rec.severity|capitalize }}
+          </span>
+        </div>
+      </div>
+
+      <!-- 1. Identified Issue -->
+      <div class="mb-2 text-secondary" style="font-size: 0.92rem;">
+        <strong class="text-dark">Identified Issue:</strong> {{ rec.identified_issue }}
+      </div>
+
+      <!-- 2. Supporting Metric -->
+      <div class="p-2 bg-light rounded-2 border mb-2 small text-muted">
+        <strong class="text-secondary"><i class="fas fa-chart-simple me-1"></i> Supporting Data:</strong>
+        {{ rec.supporting_metric }}
+      </div>
+
+      <!-- 3. Suggested Action -->
+      <div class="mb-2 text-dark" style="font-size: 0.92rem;">
+        <strong class="text-primary"><i class="fas fa-arrow-right me-1"></i> Suggested Action:</strong>
+        {{ rec.suggested_action }}
+      </div>
+
+      <!-- 4. Expected Business Benefit -->
+      <div class="p-2 bg-success-subtle rounded-2 border border-success-subtle text-success small d-flex align-items-center justify-content-between">
+        <div>
+          <strong><i class="fas fa-coins me-1"></i> Expected Business Benefit:</strong>
+          {{ rec.expected_benefit }}
+        </div>
+        <span class="badge bg-white text-secondary border ms-2 text-nowrap">Estimated Projection</span>
+      </div>
+    </div>
+    {% endfor %}
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

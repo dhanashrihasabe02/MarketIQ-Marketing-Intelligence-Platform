@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Application Audit Logs{% endblock %}
+{% block breadcrumb %}Platform Security & Activity Audit Trail{% endblock %}
+
+{% block content %}
+<div class="card card-custom">
+  <div class="card-header-custom">
+    <h5><i class="fas fa-clipboard-list text-primary me-2"></i> Security & Activity Logs ({{ logs|length }})</h5>
+
+    <form method="GET" action="{{ url_for('admin.logs') }}" class="d-flex gap-2">
+      <input type="text" name="action" value="{{ filter_action }}" class="form-control form-control-sm" placeholder="Filter by action (e.g. LOGIN, UPLOAD)...">
+      <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+      {% if filter_action %}
+      <a href="{{ url_for('admin.logs') }}" class="btn btn-sm btn-outline-secondary">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+  <div class="card-body-custom p-0">
+    <div class="table-responsive">
+      <table class="table table-custom mb-0 font-monospace" style="font-size: 0.82rem;">
+        <thead>
+          <tr>
+            <th>Timestamp (UTC)</th>
+            <th>Action Code</th>
+            <th>User ID</th>
+            <th>IP Address</th>
+            <th>Audit Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for l in logs %}
+          <tr>
+            <td class="text-nowrap">{{ l.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+            <td>
+              <span class="badge {% if 'FAILED' in l.action or 'DEACTIVATED' in l.action %}bg-danger{% elif 'SUCCESS' in l.action or 'CREATED' in l.action %}bg-success{% else %}bg-secondary{% endif %}">
+                {{ l.action }}
+              </span>
+            </td>
+            <td>{% if l.user_id %}User #{{ l.user_id }}{% else %}Guest{% endif %}</td>
+            <td>{{ l.ip_address or '-' }}</td>
+            <td class="text-break">{{ l.details or '-' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

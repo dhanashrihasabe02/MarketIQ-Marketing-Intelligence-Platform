@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block title %}Machine Learning Sales Predictions{% endblock %}
+{% block breadcrumb %}Machine Learning Sales & Revenue Forecasting{% endblock %}
+
+{% block content %}
+{% if not has_data %}
+<div class="empty-state shadow-sm my-4">
+  <div class="empty-state-icon"><i class="fas fa-wand-magic-sparkles"></i></div>
+  <h3 class="fw-bold text-dark mb-2">No Active Dataset for ML Modeling</h3>
+  <p class="text-muted max-w-lg mx-auto mb-4">Upload a dataset or load the sample data to train machine learning models and forecast future revenue.</p>
+  <a href="{{ url_for('datasets.index') }}" class="btn btn-primary px-4 py-2">Go to Upload Data</a>
+</div>
+{% elif not forecast.success %}
+<div class="alert alert-warning shadow-sm my-4">
+  <div class="d-flex align-items-center">
+    <i class="fas fa-triangle-exclamation fs-3 me-3 text-warning"></i>
+    <div>
+      <h5 class="alert-heading fw-bold mb-1">Insufficient Historical Data for ML Training</h5>
+      <p class="mb-0">{{ forecast.message }}</p>
+    </div>
+  </div>
+</div>
+{% else %}
+
+<!-- Model Evaluation Metric Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card shadow-sm">
+      <div class="kpi-icon-bubble bubble-blue"><i class="fas fa-bullseye"></i></div>
+      <div class="kpi-title">R² Prediction Score</div>
+      <div class="kpi-value text-primary">{{ forecast.metrics.r2_score }}</div>
+      <div class="mt-2">
+        <span class="kpi-badge bg-primary-subtle text-primary">
+          Test Samples: {{ forecast.metrics.test_size }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card shadow-sm">
+      <div class="kpi-icon-bubble bubble-purple"><i class="fas fa-scale-balanced"></i></div>
+      <div class="kpi-title">Mean Absolute Error (MAE)</div>
+      <div class="kpi-value text-dark">${{ "{:,.2f}".format(forecast.metrics.mae) }}</div>
+      <div class="mt-2">
+        <span class="kpi-badge bg-light text-muted border">
+          Avg. deviation per day
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card shadow-sm">
+      <div class="kpi-icon-bubble bubble-green"><i class="fas fa-chart-line"></i></div>
+      <div class="kpi-title">Spend Coefficient</div>
+      <div class="kpi-value text-success">+${{ forecast.metrics.spend_coefficient }}</div>
+      <div class="mt-2">
+        <span class="kpi-badge bg-success-subtle text-success">
+          Revenue per $1 spend
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card shadow-sm">
+      <div class="kpi-icon-bubble bubble-amber"><i class="fas fa-database"></i></div>
+      <div class="kpi-title">Training Data Split</div>
+      <div class="kpi-value text-dark">{{ forecast.metrics.train_size }} <span class="fs-6 text-muted">/ {{ forecast.metrics.test_size }}</span></div>
+      <div class="mt-2">
+        <span class="kpi-badge bg-warning-subtle text-warning">
+          80/20 Train-Test Split
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ML Explanation Callout -->
+<div class="alert bg-white border shadow-sm mb-4">
+  <div class="d-flex align-items-start">
+    <div class="rounded-circle bg-primary-subtle text-primary p-2 me-3 fs-5">
+      <i class="fas fa-brain"></i>
+    </div>
+    <div>
+      <h6 class="fw-bold text-dark mb-1">Scikit-learn Model Explanation & Evaluation</h6>
+      <p class="text-muted small mb-0">{{ forecast.explanation }}</p>
+    </div>
+  </div>
+</div>
+
+<!-- Interactive Forecast Chart -->
+<div class="card card-custom mb-4">
+  <div class="card-header-custom">
+    <h5><i class="fas fa-chart-line text-primary me-2"></i> Historical Actual vs Fitted & 14-Day ML Forecast</h5>
+    <span class="badge bg-primary text-white">Scikit-learn Regression</span>
+  </div>
+  <div class="card-body-custom">
+    <div style="height: 380px;">
+      <canvas id="forecastChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- What-If Budget Scenario Simulator -->
+<div class="card card-custom">
+  <div class="card-header-custom">
+    <h5><i class="fas fa-sliders text-primary me-2"></i> Interactive "What-If" Marketing Budget Simulator</h5>
+  </div>
+  <div class="card-body-custom">
+    <p class="text-muted small mb-4">
+      Adjust target daily marketing spend to simulate expected revenue, customer orders, and projected ROAS using our trained machine learning regression model.
+    </p>
+
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-5">
+        <form id="budgetSimForm">
+          <label for="simSpendInput" class="form-label small fw-semibold text-secondary">
+            Simulated Daily Marketing Spend ($)
+          </label>
+          <div class="input-group mb-3">
+            <span class="input-group-text">$</span>
+            <input type="number" id="simSpendInput" class="form-control" value="{{ forecast.avg_daily_spend|default(100.0) }}" min="0" step="10" required>
+            <button type="submit" id="simSubmitBtn" class="btn btn-primary px-3">
+              <i class="fas fa-calculator me-1"></i> Simulate
+            </button>
+          </div>
+          <div class="form-text small">
+            Enter any budget (e.g. $50, $250, $1,000) to project expected daily outcomes.
+          </div>
+        </form>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="row g-3 text-center">
+          <div class="col-sm-6 col-md-3">
+            <div class="p-3 bg-light rounded-3 border">
+              <div class="text-muted small">Projected Revenue</div>
+              <div class="fs-5 fw-bold text-primary" id="simResultRevenue">
+                ${{ "{:,.2f}".format(simulation.predicted_revenue if simulation else 0) }}
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-md-3">
+            <div class="p-3 bg-light rounded-3 border">
+              <div class="text-muted small">Conversions</div>
+              <div class="fs-5 fw-bold text-dark" id="simResultConversions">
+                {{ "{:,}".format(simulation.predicted_conversions if simulation else 0) }}
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-md-3">
+            <div class="p-3 bg-light rounded-3 border">
+              <div class="text-muted small">Projected ROAS</div>
+              <div class="fs-5 fw-bold text-success" id="simResultRoas">
+                {{ simulation.predicted_roas if simulation else 0 }}x
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-md-3">
+            <div class="p-3 bg-light rounded-3 border">
+              <div class="text-muted small">Projected Profit</div>
+              <div class="fs-5 fw-bold {% if simulation and simulation.predicted_profit >= 0 %}text-success{% else %}text-danger{% endif %}" id="simResultProfit">
+                ${{ "{:,.2f}".format(simulation.predicted_profit if simulation else 0) }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Embedded JSON for Forecast Chart -->
+<script id="predictionsChartData" type="application/json">
+  {{ chart_data_json|safe }}
+</script>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/predictions.js') }}"></script>
+{% endblock %}

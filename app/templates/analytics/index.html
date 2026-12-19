@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block title %}Business Analytics{% endblock %}
+{% block breadcrumb %}Comprehensive Marketing & Business Analytics{% endblock %}
+
+{% block content %}
+{% if not has_data %}
+<div class="empty-state shadow-sm my-4">
+  <div class="empty-state-icon"><i class="fas fa-chart-line"></i></div>
+  <h3 class="fw-bold text-dark mb-2">No Active Dataset For Analytics</h3>
+  <p class="text-muted max-w-lg mx-auto mb-4">Please upload a dataset or load the sample data to inspect granular marketing analytics.</p>
+  <a href="{{ url_for('datasets.index') }}" class="btn btn-primary px-4 py-2">Go to Upload Data</a>
+</div>
+{% else %}
+
+<!-- Key Insights Header Bar -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="p-3 bg-white rounded-3 border">
+      <div class="text-muted small">Period Revenue Growth</div>
+      <div class="fs-4 fw-bold {% if insights.revenue_growth_pct >= 0 %}text-success{% else %}text-danger{% endif %}">
+        {% if insights.revenue_growth_pct >= 0 %}+{% endif %}{{ insights.revenue_growth_pct }}%
+      </div>
+      <div class="small text-muted">First vs Second Half</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="p-3 bg-white rounded-3 border">
+      <div class="text-muted small">Champion Channel (ROAS)</div>
+      <div class="fs-5 fw-bold text-primary text-truncate">
+        {{ insights.best_channel_roas.channel if insights.best_channel_roas else 'N/A' }}
+      </div>
+      <div class="small text-muted">{{ insights.best_channel_roas.roas if insights.best_channel_roas else 0 }}x Return</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="p-3 bg-white rounded-3 border">
+      <div class="text-muted small">Top Revenue Channel</div>
+      <div class="fs-5 fw-bold text-dark text-truncate">
+        {{ insights.best_channel_revenue.channel if insights.best_channel_revenue else 'N/A' }}
+      </div>
+      <div class="small text-muted">${{ "{:,.2f}".format(insights.best_channel_revenue.revenue if insights.best_channel_revenue else 0) }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="p-3 bg-white rounded-3 border">
+      <div class="text-muted small">Lowest ROAS Channel</div>
+      <div class="fs-5 fw-bold text-danger text-truncate">
+        {{ insights.lowest_channel_roas.channel if insights.lowest_channel_roas else 'N/A' }}
+      </div>
+      <div class="small text-muted">{{ insights.lowest_channel_roas.roas if insights.lowest_channel_roas else 0 }}x Return</div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+  <!-- Revenue Share Doughnut -->
+  <div class="col-lg-4">
+    <div class="card card-custom h-100">
+      <div class="card-header-custom">
+        <h5><i class="fas fa-chart-pie text-primary me-2"></i> Channel Revenue Share</h5>
+      </div>
+      <div class="card-body-custom">
+        <div style="height: 280px;">
+          <canvas id="channelShareChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Channel ROAS Bar Chart -->
+  <div class="col-lg-4">
+    <div class="card card-custom h-100">
+      <div class="card-header-custom">
+        <h5><i class="fas fa-chart-bar text-success me-2"></i> ROAS by Channel</h5>
+      </div>
+      <div class="card-body-custom">
+        <div style="height: 280px;">
+          <canvas id="channelRoasChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monthly Growth -->
+  <div class="col-lg-4">
+    <div class="card card-custom h-100">
+      <div class="card-header-custom">
+        <h5><i class="fas fa-calendar-days text-info me-2"></i> Monthly Revenue vs Profit</h5>
+      </div>
+      <div class="card-body-custom">
+        <div style="height: 280px;">
+          <canvas id="monthlyGrowthChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Detailed Channel Breakdown Table -->
+<div class="card card-custom mb-4">
+  <div class="card-header-custom">
+    <h5><i class="fas fa-layer-group text-primary me-2"></i> Marketing Channel Performance Matrix</h5>
+  </div>
+  <div class="card-body-custom p-0">
+    <div class="table-responsive">
+      <table class="table table-custom mb-0">
+        <thead>
+          <tr>
+            <th>Channel</th>
+            <th>Spend</th>
+            <th>Revenue</th>
+            <th>Net Profit</th>
+            <th>ROAS</th>
+            <th>Conv. Rate</th>
+            <th>CAC</th>
+            <th>CTR</th>
+            <th>Orders</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ch in channels %}
+          <tr>
+            <td class="fw-bold text-dark">{{ ch.channel }}</td>
+            <td>${{ "{:,.2f}".format(ch.spend) }}</td>
+            <td class="fw-semibold text-primary">${{ "{:,.2f}".format(ch.revenue) }}</td>
+            <td class="fw-semibold {% if ch.profit >= 0 %}text-success{% else %}text-danger{% endif %}">
+              ${{ "{:,.2f}".format(ch.profit) }}
+            </td>
+            <td>
+              <span class="badge {% if ch.roas >= 3.0 %}bg-success{% elif ch.roas >= 1.5 %}bg-primary{% else %}bg-danger{% endif %}">
+                {{ ch.roas }}x
+              </span>
+            </td>
+            <td>{{ ch.conversion_rate }}%</td>
+            <td>${{ "{:,.2f}".format(ch.cac) }}</td>
+            <td>{{ ch.ctr }}%</td>
+            <td>{{ "{:,}".format(ch.conversions) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Detailed Campaign Breakdown Table -->
+<div class="card card-custom">
+  <div class="card-header-custom">
+    <h5><i class="fas fa-flag text-primary me-2"></i> Campaign Performance Breakdown ({{ campaigns|length }})</h5>
+  </div>
+  <div class="card-body-custom p-0">
+    <div class="table-responsive">
+      <table class="table table-custom mb-0">
+        <thead>
+          <tr>
+            <th>Campaign</th>
+            <th>Channel</th>
+            <th>Spend</th>
+            <th>Revenue</th>
+            <th>ROAS</th>
+            <th>Conv. Rate</th>
+            <th>CAC</th>
+            <th>Clicks</th>
+            <th>Conversions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in campaigns %}
+          <tr>
+            <td class="fw-semibold text-dark">{{ c.campaign }}</td>
+            <td><span class="badge bg-light text-dark border">{{ c.channel }}</span></td>
+            <td>${{ "{:,.2f}".format(c.spend) }}</td>
+            <td class="fw-semibold">${{ "{:,.2f}".format(c.revenue) }}</td>
+            <td>
+              <span class="badge {% if c.roas >= 3.0 %}bg-success{% elif c.roas >= 1.0 %}bg-primary{% else %}bg-danger{% endif %}">
+                {{ c.roas }}x
+              </span>
+            </td>
+            <td>{{ c.conversion_rate }}%</td>
+            <td>${{ "{:,.2f}".format(c.cac) }}</td>
+            <td>{{ "{:,}".format(c.clicks) }}</td>
+            <td>{{ "{:,}".format(c.conversions) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Embedded JSON for Analytics Charts -->
+<script id="analyticsChartsJson" type="application/json">
+  {{ charts_json|safe }}
+</script>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+{% endblock %}
